@@ -17,6 +17,7 @@
         "src/main/core/document-text/document-text-worker.ts"
       ],
       "project": ["src/**/*.{ts,tsx}", "scripts/**/*.{mjs,cjs,ts}"],
+      "ignore": ["scripts/proofkit/**"],
       "ignoreDependencies": [
         "@types/better-sqlite3",
         "app-builder-lib",

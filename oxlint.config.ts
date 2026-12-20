@@ -86,6 +86,7 @@ export default defineConfig({
     ".roo/**",
     ".windsurf/**",
     "apps/desktop/out/**",
+    "apps/desktop/scripts/proofkit/**",
     "apps/desktop/src/renderer/src/generated/**",
     "apps/extension/.output/**",
     "apps/extension/.wxt/**",

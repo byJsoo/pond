@@ -4,14 +4,14 @@ const { existsSync, mkdirSync, writeFileSync } = require("node:fs");
 const path = require("node:path");
 const {
   AREA,
-  FPS,
   STILL,
   VIDEO,
+  assertScenarioContext,
   composePair,
   composeStill,
+  createRawVideoRecorder,
   frameLayout,
-  startRecorder,
-} = require("./capture-proof/frame.cjs");
+} = require("./proofkit/index.cjs");
 const {
   createSandbox,
   driver,
@@ -25,6 +25,24 @@ const {
   track,
   within,
 } = require("./harness/driver.cjs");
+
+const FPS = 60;
+const PRESENTATION = {
+  edgeOpacity: 0.26,
+  lightColors: [
+    ["#ff5f57", "#e2463f"],
+    ["#febc2e", "#e1a116"],
+    ["#28c840", "#14ae2b"],
+  ],
+  shadow: { nearOpacity: 0.28, farOpacity: 0.3 },
+};
+
+function presentationFor(canvas) {
+  return {
+    ...PRESENTATION,
+    wallpaperBlur: Math.max(0.3, 1.5 * (canvas.width / VIDEO.width)),
+  };
+}
 
 const arg = (name, fallback) =>
   process.argv
@@ -132,12 +150,27 @@ async function cropFor(win, crop) {
       Math.max(0, contentHeight - cropHeight),
     ),
     width: cropWidth,
+    height: cropHeight,
   };
 }
 
 function contentSize(win) {
   const [w, h] = win.getContentSize();
   return { width: w, height: h };
+}
+
+/** Device-pixel crop of a capture for a layout, clamped to the image. */
+function sourcePixels(frame, image) {
+  const size = image.getSize();
+  const ratio = size.width / frame.content.width;
+  const x = Math.max(0, Math.round(frame.source.x * ratio));
+  const y = Math.max(0, Math.round(frame.source.y * ratio));
+  return {
+    x,
+    y,
+    width: Math.min(size.width - x, Math.round(frame.source.width * ratio)),
+    height: Math.min(size.height - y, Math.round(frame.source.height * ratio)),
+  };
 }
 
 function record(entry) {
@@ -150,10 +183,11 @@ function context(main) {
   const resolveWindow = base.windowFor;
 
   /** `bare` is for transparent windows: no window shadow, edge or traffic lights. */
-  const chrome = (win, bare = false) => ({
+  const chrome = (win, bare = false, canvas = STILL) => ({
     theme,
     wallpaper,
     bare,
+    ...presentationFor(canvas),
     lights:
       !bare && win.getWindowButtonPosition
         ? win.getWindowButtonPosition()
@@ -181,13 +215,15 @@ function context(main) {
         record({ kind: "still", name, file: path.basename(file), ...size });
         return file;
       }
-      const layout = frameLayout(
-        STILL,
-        contentSize(win),
-        await cropFor(win, options.crop),
+      const content = contentSize(win);
+      const framed = await composeStill(image.toPNG(), {
+        content,
+        crop: await cropFor(win, options.crop),
+        canvas: STILL,
         radius,
-      );
-      const png = await composeStill(image, layout, chrome(win, options.bare));
+        ...chrome(win, options.bare, STILL),
+      });
+      const png = framed.image;
       writeFileSync(file, png);
       stills.set(name, png);
       record({ kind: "still", name, file: path.basename(file), ...STILL });
@@ -197,7 +233,7 @@ function context(main) {
         const pairName = `${options.pair}-vs-${name}`;
         writeFileSync(
           path.join(out, `${pairName}.png`),
-          await composePair(before, png),
+          await composePair(before, png, { background: "#fff", channels: 3 }),
         );
         record({
           kind: "pair",
@@ -220,12 +256,24 @@ function context(main) {
         await cropFor(win, options.crop),
         radius,
       );
-      const recorder = startRecorder(layout, scratch, fps, options.bare);
+      const recorder = createRawVideoRecorder({
+        layout,
+        directory: scratch,
+        fps,
+        bare: options.bare,
+      });
       let written = 0;
       let unique = 0;
       let previous = null;
       const deliver = async (index, image) => {
-        const bitmap = recorder.bitmap(image);
+        const bitmap = image
+          .crop(sourcePixels(layout, image))
+          .resize({
+            width: layout.visible.width,
+            height: layout.visible.height,
+            quality: "good",
+          })
+          .toBitmap();
         unique++;
         while (written < index) {
           await recorder.write(previous ?? bitmap);
@@ -276,7 +324,7 @@ function context(main) {
         `capture-proof: ${name} captured ${unique} of ${written} frames`,
       );
       const file = path.join(out, `${name}.mp4`);
-      await recorder.finish(file, chrome(win, options.bare));
+      await recorder.finish(file, chrome(win, options.bare, VIDEO));
       record({
         kind: "video",
         name,
@@ -300,6 +348,7 @@ async function main() {
     onStep,
   });
   const ctx = context(win);
+  assertScenarioContext(ctx, "Pond proof scenario context");
   step = "seed";
   await seedLibrary(ctx);
   step = "load scenario";

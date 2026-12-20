@@ -43,6 +43,8 @@ pnpm --filter @pond/desktop exec electron scripts/capture-proof.cjs --scenario=$
 
 A scenario exports `async function run(ctx)`; `proof-scenarios/library.cjs` shows `ctx.shot`, `ctx.record`, `ctx.key` and `ctx.waitFor`, and `capture-proof.cjs` defines the rest. Options are `--theme=light|dark`, `--size=1440x1000`, `--crop=x,y,width`, `--wallpaper=<path>` and `--radius=22`. Wrap the build and capture in `until mkdir /tmp/pond-capture.lock 2>/dev/null; do sleep 15; done` and `rmdir /tmp/pond-capture.lock` (also on failure) so only one capture runs per machine. Write to `.artifacts/proof/<branch>/` and name shots `NN-state-theme`. Upload the files with `gh image <files>` from [gh-image](https://github.com/drogers0/gh-image) and lay them out as [pull requests](PULL_REQUESTS.md#proof) describes. Don't commit them; `.artifacts/` is ignored.
 
+The framed-media implementation under `apps/desktop/scripts/proofkit/` is a generated vendor copy of the canonical local Proofkit checkout. Do not edit it inside Pond; update the canonical package and sync it back so Geoid and other consumers stay on the same implementation. The Electron-specific lifecycle, input and `capturePage` plumbing remains in `capture-proof.cjs` and `harness/driver.cjs`.
+
 ## Windows development
 
 Pond builds and runs on Windows 10 and 11 (x64). In addition to Node 24 and pnpm 11.27.0:

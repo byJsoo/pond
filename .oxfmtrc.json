@@ -23,6 +23,7 @@
     "**/*.yaml",
     "**/*.yml",
     "**/dist",
+    "apps/desktop/scripts/proofkit",
     "branding",
     ".mobbin",
     "packages/icons/next",

@@ -1,0 +1,13 @@
+{
+  "revision": "a0c23457e6b0440e3f24f2d43efdad2a07df5cec",
+  "files": [
+    "index.cjs",
+    "index.mjs",
+    "contract.d.ts",
+    "package.json",
+    "src/frame.cjs",
+    "src/video.cjs",
+    "src/contract.cjs",
+    "assets/tiburon-wallpaper.jpg"
+  ]
+}
