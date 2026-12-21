@@ -374,6 +374,7 @@ async function main() {
         scenario: path.basename(scenarioPath),
         theme,
         size: { width, height },
+        wallpaper,
         files: manifest,
       },
       null,
