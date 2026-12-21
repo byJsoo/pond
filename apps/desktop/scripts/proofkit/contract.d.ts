@@ -31,7 +31,7 @@ export interface FrameLayout {
 
 export interface ChromeOptions {
   theme?: 'light' | 'dark'
-  wallpaper?: string
+  wallpaper?: string | null
   radius?: number
   chrome?: boolean
   bare?: boolean
@@ -105,7 +105,7 @@ export interface ProofAdapter<Session = unknown> {
 }
 
 export const AREA: { x: number; y: number; width: number }
-export const DEFAULT_WALLPAPER: string
+export const DEFAULT_WALLPAPER: string | null
 export const SCENARIO_CONTEXT_METHODS: string[]
 export const STILL: Size
 export const VIDEO: Size & { fps: number }
@@ -120,7 +120,7 @@ export function frameLayout(canvas: Size, content: Size, crop?: Partial<Rect>, r
 export function normalizeCrop(crop: Partial<Rect> | undefined, content: Size): Rect
 export function pairImages(beforePath: string, afterPath: string, outputPath: string, options?: { background?: string; channels?: 3 | 4 }): Promise<void>
 export function sourceCropBox(content: Size, crop: Partial<Rect> | undefined, sourceWidth: number, sourceHeight: number): { left: number; top: number; width: number; height: number }
-export function wallpaperFor(width: number, height: number, file?: string, options?: { blur?: number }): Promise<Buffer>
+export function wallpaperFor(width: number, height: number, file?: string | null, options?: { blur?: number }): Promise<Buffer>
 export function writeVideoAssets(directory: string, options: VideoAssetsOptions): Promise<VideoAssets>
 
 export interface EncodeFramedVideoOptions {

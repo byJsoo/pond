@@ -10,7 +10,7 @@ const sharp = require('sharp')
 const STILL = { width: 2240, height: 1400 }
 const VIDEO = { width: 1120, height: 700, fps: 30 }
 const AREA = { x: 0.07, y: 0.113, width: 0.86 }
-const DEFAULT_WALLPAPER = path.join(__dirname, '..', 'assets', 'tiburon-wallpaper.jpg')
+const DEFAULT_WALLPAPER = null
 
 const execFileAsync = (file, args) => new Promise((resolve, reject) => {
   execFile(file, args, (error, stdout, stderr) => error ? reject(Object.assign(error, { stderr })) : resolve({ stdout, stderr }))
@@ -180,16 +180,12 @@ async function wallpaperInput(file) {
 
 async function wallpaperFor(width, height, file = DEFAULT_WALLPAPER, { blur = 1.1 } = {}) {
   file = file || DEFAULT_WALLPAPER
+  if (!file) return fallbackWallpaper(width, height)
   const key = `${fileStamp(file)}:${width}x${height}:${blur}`
   if (!wallpaperCache.has(key)) {
     wallpaperCache.set(key, (async () => {
-      try {
-        const input = await wallpaperInput(file)
-        return await sharp(input).resize(width, height, { fit: 'cover' }).blur(blur).png().toBuffer()
-      } catch (error) {
-        if (file !== DEFAULT_WALLPAPER) throw error
-        return fallbackWallpaper(width, height)
-      }
+      const input = await wallpaperInput(file)
+      return sharp(input).resize(width, height, { fit: 'cover' }).blur(blur).png().toBuffer()
     })())
   }
   return wallpaperCache.get(key)

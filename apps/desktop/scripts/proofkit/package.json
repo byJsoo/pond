@@ -1,9 +1,10 @@
 {
-  "name": "@proofkit/core",
+  "name": "@byjsoo/proofkit",
   "version": "0.1.0",
-  "private": true,
-  "description": "Deterministic macOS desktop proof media composition and capture contracts.",
-  "license": "UNLICENSED",
+  "private": false,
+  "description": "Deterministic macOS desktop proof-media composition and capture contracts.",
+  "license": "MIT",
+  "author": "Jordan Ottar",
   "type": "commonjs",
   "main": "./index.cjs",
   "module": "./index.mjs",
@@ -15,6 +16,28 @@
       "require": "./index.cjs"
     }
   },
+  "files": [
+    "contract.d.ts",
+    "index.cjs",
+    "index.mjs",
+    "src"
+  ],
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/byJsoo/proofkit.git"
+  },
+  "homepage": "https://github.com/byJsoo/proofkit#readme",
+  "bugs": "https://github.com/byJsoo/proofkit/issues",
+  "keywords": [
+    "proof",
+    "capture",
+    "macos",
+    "electron",
+    "tauri",
+    "testing",
+    "video"
+  ],
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "sync:into": "node scripts/sync-into.mjs"
@@ -24,5 +47,8 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

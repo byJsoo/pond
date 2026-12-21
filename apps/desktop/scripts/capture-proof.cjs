@@ -27,6 +27,11 @@ const {
 } = require("./harness/driver.cjs");
 
 const FPS = 60;
+const DEFAULT_WALLPAPER = path.join(
+  __dirname,
+  "proof-assets",
+  "tiburon-wallpaper.jpg",
+);
 const PRESENTATION = {
   edgeOpacity: 0.26,
   lightColors: [
@@ -53,7 +58,7 @@ const scenarioPath = arg("scenario", "");
 const out = arg("out", "");
 const theme = arg("theme", "light");
 const [width, height] = arg("size", "1440x1000").split("x").map(Number);
-const wallpaper = arg("wallpaper", "");
+const wallpaper = path.resolve(arg("wallpaper", DEFAULT_WALLPAPER));
 const radius = Number(arg("radius", "22"));
 const timeout = Number(arg("timeout", "180000"));
 const defaultCrop = parseCrop(arg("crop", ""));
@@ -77,6 +82,10 @@ if (
   console.error(
     "Usage: electron scripts/capture-proof.cjs --scenario=<abs .cjs> --out=<abs dir> [--theme=light|dark] [--size=1440x1000] [--crop=x,y,width] [--wallpaper=<path>] [--radius=22] [--timeout=180000]",
   );
+  process.exit(1);
+}
+if (!existsSync(wallpaper)) {
+  console.error(`capture-proof: wallpaper does not exist: ${wallpaper}`);
   process.exit(1);
 }
 const entry = path.join(__dirname, "../out/main/index.js");
