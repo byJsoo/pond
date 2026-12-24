@@ -1,10 +1,19 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import JSZip from "jszip";
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { THUMBNAIL_CACHE_VERSION } from "../../shared/media-index";
 import { invalidatePaths, resolvePaths, thumbnailCacheRoot } from "../paths";
 import { resolveCardThumbnail } from "./thumbnail";
 
@@ -90,6 +99,51 @@ describe("resolveCardThumbnail", () => {
     const second = await resolveCardThumbnail(request);
 
     expect(second).toEqual(first);
+  });
+
+  it("serves the same cached thumbnail after the source file moves with its Library", async () => {
+    const source = await writePhoto("photo.png");
+    const request = {
+      saveId: "card-save",
+      sourcePath: source,
+      width: 384,
+      version: "fixture-v1",
+    };
+    const first = await resolveCardThumbnail(request);
+
+    const movedDir = join(paths.root, "moved-library");
+    await mkdir(movedDir, { recursive: true });
+    const moved = join(movedDir, "photo.png");
+    await rename(source, moved);
+    const second = await resolveCardThumbnail({
+      ...request,
+      sourcePath: moved,
+    });
+
+    expect(second.path).toBe(first.path);
+  });
+
+  it("migrates thumbnails written with legacy absolute-path cache keys", async () => {
+    const source = await writePhoto("photo.png");
+    const request = {
+      saveId: "card-save",
+      sourcePath: source,
+      width: 384,
+      version: "fixture-v1",
+    };
+    const first = await resolveCardThumbnail(request);
+    const legacyKey = createHash("sha1")
+      .update(
+        `${source}|${request.version}|${request.width}|webp|${THUMBNAIL_CACHE_VERSION}`,
+      )
+      .digest("hex")
+      .slice(0, 20);
+    const legacy = join(dirname(first.path), `${legacyKey}.webp`);
+    await rename(first.path, legacy);
+
+    const second = await resolveCardThumbnail(request);
+
+    expect(second.path).toBe(first.path);
   });
 
   it("keeps a thumbnail for a versionless URL out of the immutable cache", async () => {
